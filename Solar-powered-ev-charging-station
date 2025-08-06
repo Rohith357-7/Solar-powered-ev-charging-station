@@ -1,0 +1,78 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Constants
+HOURS = 24
+SOLAR_PEAK_POWER = 5.0  # in kW
+BATTERY_CAPACITY = 20.0  # in kWh
+INITIAL_BATTERY = 10.0  # in kWh
+EV_LOAD = [0]*6 + [2]*4 + [5]*6 + [3]*4 + [0]*4  # Simulated EV load throughout the day
+
+# Simulate solar power generation over 24 hours (simplified)
+def simulate_solar_power():
+    hours = np.arange(0, HOURS)
+    solar_power = SOLAR_PEAK_POWER * np.sin(np.pi * (hours - 6) / 12)
+    solar_power = np.clip(solar_power, 0, None)  # No negative values
+    return solar_power
+
+# Simulate battery and load interaction
+def simulate_battery_system(solar_power, ev_load):
+    battery_level = INITIAL_BATTERY
+    battery_history = []
+    grid_usage = []
+
+    for hour in range(HOURS):
+        solar = solar_power[hour]
+        load = ev_load[hour]
+
+        net = solar - load
+
+        if net >= 0:
+            battery_level = min(BATTERY_CAPACITY, battery_level + net)
+            grid_usage.append(0)
+        else:
+            if battery_level + net >= 0:
+                battery_level += net
+                grid_usage.append(0)
+            else:
+                grid_usage.append(abs(battery_level + net))
+                battery_level = 0
+
+        battery_history.append(battery_level)
+
+    return battery_history, grid_usage
+
+# Main execution
+solar_power = simulate_solar_power()
+battery_history, grid_usage = simulate_battery_system(solar_power, EV_LOAD)
+
+# Plotting
+hours = np.arange(0, HOURS)
+
+plt.figure(figsize=(12, 8))
+
+plt.subplot(3, 1, 1)
+plt.plot(hours, solar_power, label='Solar Power (kW)', color='orange')
+plt.plot(hours, EV_LOAD, label='EV Load (kW)', color='blue')
+plt.title('Solar Power Generation vs EV Load')
+plt.xlabel('Hour of Day')
+plt.ylabel('Power (kW)')
+plt.legend()
+plt.grid(True)
+
+plt.subplot(3, 1, 2)
+plt.plot(hours, battery_history, label='Battery Level (kWh)', color='green')
+plt.title('Battery Storage Over Time')
+plt.xlabel('Hour of Day')
+plt.ylabel('Energy (kWh)')
+plt.grid(True)
+
+plt.subplot(3, 1, 3)
+plt.plot(hours, grid_usage, label='Grid Power Used (kW)', color='red')
+plt.title('Grid Usage Over Time')
+plt.xlabel('Hour of Day')
+plt.ylabel('Power (kW)')
+plt.grid(True)
+
+plt.tight_layout()
+plt.show()
